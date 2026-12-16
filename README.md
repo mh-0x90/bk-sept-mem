@@ -11,7 +11,7 @@ Meridian is an embedded C++17 binary telemetry broker and in-memory key-value en
 - **Session & Broker Runtime (`session`, `broker`, `tools/meridian_cli.cpp`)** — Stateful client frame pipelines, fanout quota tracking, batch execution, and a local CLI probe tool.
 
 ## Building & Testing
-
+ 
 Using GNU Make:
 
 ```sh
