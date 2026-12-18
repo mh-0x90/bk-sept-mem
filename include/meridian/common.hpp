@@ -139,4 +139,10 @@ void fill_digest_header(DigestHeader* out, const uint8_t* payload, size_t len,
                         uint64_t seq, uint16_t flags, std::string_view node_id) noexcept;
 std::vector<uint8_t> serialize_digest_header(const DigestHeader& hdr);
 
+static constexpr size_t kMaxFingerprintBytes = 32;
+
+// Renders up to kMaxFingerprintBytes bytes as colon-separated lowercase hex
+// ("de:ad:be:ef"), e.g. for logging digests and node tags.
+Status format_hex_fingerprint(const uint8_t* data, size_t len, std::string& out);
+
 } // namespace meridian

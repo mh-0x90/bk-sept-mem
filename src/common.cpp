@@ -169,4 +169,29 @@ std::vector<uint8_t> serialize_digest_header(const DigestHeader& hdr) {
     return raw;
 }
 
+namespace {
+constexpr char kHexDigits[] = "0123456789abcdef";
+} // namespace
+
+Status format_hex_fingerprint(const uint8_t* data, size_t len, std::string& out) {
+    if (len > kMaxFingerprintBytes) {
+        return Status::error(StatusCode::CapacityExceeded, "fingerprint input too long");
+    }
+    if (len > 0 && data == nullptr) {
+        return Status::error(StatusCode::InvalidArgument, "null fingerprint input");
+    }
+
+    char scratch[kMaxFingerprintBytes * 3];
+    char* wp = scratch;
+    for (size_t i = 0; i < len; ++i) {
+        if (i > 0) {
+            *wp++ = ':';
+        }
+        *wp++ = kHexDigits[data[i] >> 4];
+        *wp++ = kHexDigits[data[i] & 0x0Fu];
+    }
+    out.assign(scratch, static_cast<size_t>(wp - scratch));
+    return Status::ok();
+}
+
 } // namespace meridian

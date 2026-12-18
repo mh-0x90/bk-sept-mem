@@ -102,3 +102,34 @@ MERIDIAN_TEST(ring_buffer_wraparound) {
     for (size_t i = 30; i < 100; ++i) MERIDIAN_ASSERT(tail[i] == 0x22);
     MERIDIAN_ASSERT(rb.empty());
 }
+
+MERIDIAN_TEST(hex_fingerprint_bounds) {
+    std::string out = "stale";
+    MERIDIAN_ASSERT(format_hex_fingerprint(nullptr, 0, out).is_ok());
+    MERIDIAN_ASSERT(out.empty());
+
+    const uint8_t one[] = {0x0F};
+    MERIDIAN_ASSERT(format_hex_fingerprint(one, sizeof(one), out).is_ok());
+    MERIDIAN_ASSERT(out == "0f");
+
+    const uint8_t sample[] = {0xDE, 0xAD, 0xBE, 0xEF};
+    MERIDIAN_ASSERT(format_hex_fingerprint(sample, sizeof(sample), out).is_ok());
+    MERIDIAN_ASSERT(out == "de:ad:be:ef");
+
+    std::vector<uint8_t> full(kMaxFingerprintBytes + 1, 0xFF);
+    MERIDIAN_ASSERT(format_hex_fingerprint(full.data(), kMaxFingerprintBytes, out).is_ok());
+    MERIDIAN_ASSERT(out.size() == kMaxFingerprintBytes * 3 - 1);
+    MERIDIAN_ASSERT(out.compare(0, 3, "ff:") == 0);
+    MERIDIAN_ASSERT(out.compare(out.size() - 2, 2, "ff") == 0);
+
+    out = "keep";
+    Status st = format_hex_fingerprint(full.data(), full.size(), out);
+    MERIDIAN_ASSERT(st.code == StatusCode::CapacityExceeded);
+    MERIDIAN_ASSERT(out == "keep");
+    MERIDIAN_ASSERT(format_hex_fingerprint(nullptr, 4, out).code == StatusCode::InvalidArgument);
+
+    DigestHeader hdr{};
+    fill_digest_header(&hdr, sample, sizeof(sample), 7, 0, "node-a");
+    MERIDIAN_ASSERT(format_hex_fingerprint(hdr.node_tag, sizeof(hdr.node_tag), out).is_ok());
+    MERIDIAN_ASSERT(out.compare(0, 17, "6e:6f:64:65:2d:61") == 0);
+}
